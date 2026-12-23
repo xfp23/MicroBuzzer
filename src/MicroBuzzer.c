@@ -141,28 +141,33 @@ void MicroBuzzer_TimerHandler(MicroBuzzer_Handle_t Handle)
 
     switch (Handle->step)
     {
-    case MICROBUZZER_STEP_START:
+    case MICROBUZZER_STEP_START:              
         prv_Hw(Handle, true);
         Handle->run_tick = Handle->run.start_tick;
         Handle->step = MICROBUZZER_STEP_ON;
         break;
 
-    case MICROBUZZER_STEP_ON:
+    case MICROBUZZER_STEP_ON:                  
+        if (Handle->run_tick != 0)
+        {
+            break;
+        }
+
         prv_Hw(Handle, false);
 
-        if (Handle->run.count > 0)              /* 无限模式不累加, 避免溢出 */
+        if (Handle->run.count > 0)          
         {
             Handle->run.done++;
             if (Handle->run.done >= Handle->run.count)
             {
-                prv_Reset(Handle);              /* 响满了, 结束 */
+                prv_Reset(Handle);             
                 break;
             }
         }
 
         if (Handle->run.stop_tick == 0)
         {
-            Handle->step = MICROBUZZER_STEP_START;
+            Handle->step = MICROBUZZER_STEP_START;      
         }
         else
         {
@@ -171,7 +176,7 @@ void MicroBuzzer_TimerHandler(MicroBuzzer_Handle_t Handle)
         }
         break;
 
-    case MICROBUZZER_STEP_OFF:
+    case MICROBUZZER_STEP_OFF:                 
         if (Handle->run_tick == 0)
         {
             Handle->step = MICROBUZZER_STEP_START;
