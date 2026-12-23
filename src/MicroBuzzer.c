@@ -80,7 +80,7 @@ MicroBuzzer_Status_t MicroBuzzer_Init(MicroBuzzer_Obj_t *Obj, MicroBuzzer_Conf_t
 
 MicroBuzzer_Status_t MicroBuzzer_SetAction(MicroBuzzer_Handle_t Handle, uint32_t start_tick, uint32_t stop_tick, uint32_t count)
 {
-    if (Handle == NULL || start_tick == 0 || count == 0)
+    if (Handle == NULL || start_tick == 0 || count < MICROBUZZER_FOREVER)
     {
         return MICROBUZZER_INVALID_PARAM;
     }
@@ -148,18 +148,16 @@ void MicroBuzzer_TimerHandler(MicroBuzzer_Handle_t Handle)
         break;
 
     case MICROBUZZER_STEP_ON:
-        if (Handle->run_tick != 0)
-        {
-            break;
-        }
-
         prv_Hw(Handle, false);
-        Handle->run.done++;
 
-        if (Handle->run.count != 0 && Handle->run.done >= Handle->run.count)
+        if (Handle->run.count > 0)              /* 无限模式不累加, 避免溢出 */
         {
-            prv_Reset(Handle);
-            break;
+            Handle->run.done++;
+            if (Handle->run.done >= Handle->run.count)
+            {
+                prv_Reset(Handle);              /* 响满了, 结束 */
+                break;
+            }
         }
 
         if (Handle->run.stop_tick == 0)
